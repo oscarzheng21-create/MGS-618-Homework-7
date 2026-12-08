@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Storage Planning Guide</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #183027;
+      --muted: #4b6257;
+      --forest: #153d31;
+      --accent: #d4eba4;
+      --paper: #fff;
+      --background: #f0f4ef;
+      --border: #c9d8cf;
+      --light: #e8f1e6;
+      --notice: #fff5da;
+      --notice-ink: #684719;
+      font: 16px/1.5 "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--background);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    .wrap { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    .masthead { background: var(--forest); color: white; padding: 34px 0 39px; }
+    h1 { font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.12; letter-spacing: -.045em; }
+    .masthead p { color: #e0ece4; margin-top: 8px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr); gap: 20px; padding-block: 24px 38px; align-items: start; }
+    .main-column { min-width: 0; display: grid; gap: 18px; }
+    .panel { min-width: 0; background: var(--paper); border: 1px solid var(--border); border-radius: 16px; padding: 23px; }
+    h2 { font-size: 1.45rem; line-height: 1.25; letter-spacing: -.025em; }
+    h3, legend { font-size: 1rem; font-weight: 720; }
+    fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
+    fieldset > legend { margin-bottom: 8px; padding: 0; }
+    .spaced { margin-top: 18px; }
+    .section { padding-top: 16px; border-top: 1px solid var(--border); }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0,1fr)); align-items: start; }
+    .full { grid-column: 1 / -1; }
+    .field { min-width: 0; }
+    .field label { display: block; margin-bottom: 5px; font-size: .875rem; font-weight: 690; }
+    .muted, .note { color: var(--muted); }
+    a { color: #215a46; }
+    .note { font-size: .86rem; margin-top: 7px; }
+    .paths { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+    .choice { position: relative; display: flex; justify-content: center; align-items: center; padding: 11px 8px; min-height: 54px; text-align: center; font-weight: 690; line-height: 1.2; font-size: .89rem; border: 1px solid var(--border); border-radius: 9px; background: #fbfcfb; cursor: pointer; }
+    .choice:has(:checked) { background: var(--light); border-color: #50856a; }
+    .choice:focus-within, :focus-visible { outline: 3px solid #4e8b70; outline-offset: 2px; }
+    .choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    input:not([type="radio"], [type="checkbox"]), select, textarea { width: 100%; min-height: 43px; background: #fcfdfc; border: 1px solid #a9bfb2; border-radius: 7px; color: var(--ink); padding: 8px 10px; font: inherit; }
+    input[type="checkbox"] { accent-color: var(--forest); width: 17px; height: 17px; margin: 0; }
+    .check { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+    button { min-height: 42px; font: inherit; font-weight: 700; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .primary { color: white; background: var(--forest); border: 1px solid var(--forest); }
+    .primary:hover { background: #215341; }
+    .secondary { color: var(--forest); background: white; border: 1px solid #a1bbab; }
+    .secondary:hover { background: var(--light); }
+    .quiet { color: var(--muted); background: transparent; border: 1px solid transparent; }
+    .quiet:hover { background: var(--background); }
+    .error { padding: 9px 11px; margin-top: 12px; border-radius: 7px; background: var(--notice); color: var(--notice-ink); font-size: .9rem; font-weight: 630; }
+    aside .section { margin-top: 17px; }
+    .hours { margin-top: 11px; }
+    .hours div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid #e8eee9; font-size: .93rem; }
+    .hours dd { font-weight: 680; }
+    .deals { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+    .deal { background: var(--light); padding: 9px; border-radius: 8px; }
+    .deal strong { display: block; font-size: 1.1rem; }
+    .deal span { font-size: .82rem; color: var(--muted); }
+    .outcomes { display: grid; gap: 8px; margin-top: 12px; }
+    .outcome { padding: 12px; border-radius: 8px; background: var(--light); }
+    .outcome.notice { background: var(--notice); color: var(--notice-ink); }
+    .outcome p { font-size: .92rem; margin-top: 3px; overflow-wrap: anywhere; }
+    textarea { resize: vertical; min-height: 132px; font-size: .88rem; line-height: 1.42; }
+    #copy-status { min-height: 1.5em; }
+    @media (max-width: 790px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { grid-row: 2; }
+      .wrap { width: min(650px,calc(100% - 30px)); }
+    }
+    @media (max-width: 450px) {
+      .grid, .paths { grid-template-columns: 1fr; }
+      .choice { min-height: 43px; justify-content: flex-start; padding-left: 11px; }
+      .panel { padding: 16px; }
+      .masthead { padding-block: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <h1>Storage Planning Guide</h1>
+      <p>Find a size, check move-in rules, and prepare a request for a facility associate.</p>
+    </div>
+  </header>
+  <main class="wrap layout">
+    <div class="main-column">
+      <form class="panel" id="plan-form" autocomplete="off">
+        <h2>Plan your storage</h2>
+        <fieldset class="spaced">
+          <legend>What do you need?</legend>
+          <div class="paths">
+            <label class="choice"><input type="radio" name="service" value="unit" checked>Storage unit</label>
+            <label class="choice"><input type="radio" name="service" value="vehicle">Winter vehicle storage</label>
+            <label class="choice"><input type="radio" name="service" value="top">Jeep top service</label>
+          </div>
+        </fieldset>
+
+        <fieldset class="spaced section" id="unit-fields">
+          <legend>Largest item and access</legend>
+          <div class="grid">
+            <div class="field">
+              <label for="size-method">How will you describe the item?</label>
+              <select id="size-method">
+                <option value="bed">Closest bed size</option>
+                <option value="measured">Measured length and width</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="frequency">How often will you need access?</label>
+              <select id="frequency">
+                <option value="occasional">Occasionally</option>
+                <option value="frequent">Weekly or more</option>
+              </select>
+            </div>
+          </div>
+          <fieldset id="bed-fields" class="spaced">
+            <div class="field">
+              <label for="bed-size">Closest mattress size</label>
+              <select id="bed-size" required>
+                <option value="">Choose a size</option>
+                <option value="twin">Twin</option>
+                <option value="full">Full</option>
+                <option value="queen">Queen</option>
+                <option value="king">King</option>
+              </select>
+              <p class="note">Use the mattress footprint as an estimate. Measure bulky frames separately.</p>
+            </div>
+          </fieldset>
+          <fieldset id="measured-fields" class="spaced" hidden disabled>
+            <div class="grid">
+              <div class="field"><label for="item-length">Length (inches)</label><input id="item-length" type="number" inputmode="decimal" min="0.1" step="0.1" required></div>
+              <div class="field"><label for="item-width">Width (inches)</label><input id="item-width" type="number" inputmode="decimal" min="0.1" step="0.1" required></div>
+            </div>
+            <p class="note">The recommendation uses floor space. Confirm the door opening, height, and room for your other items with staff.</p>
+          </fieldset>
+        </fieldset>
+
+        <fieldset class="spaced section" id="vehicle-fields" hidden disabled>
+          <legend>Vehicle details</legend>
+          <div class="grid">
+            <div class="field"><label for="year">Model year</label><input id="year" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="2021"></div>
+            <div class="field"><label for="make">Make</label><input id="make" type="text" maxlength="50" required placeholder="Jeep"></div>
+            <div class="field"><label for="model">Model</label><input id="model" type="text" maxlength="50" required placeholder="Wrangler"></div>
+          </div>
+        </fieldset>
+        <fieldset class="spaced" id="winter-fields" hidden disabled>
+          <div class="grid">
+            <div class="field full">
+              <label for="vehicle-rate">Vehicle space to price</label>
+              <select id="vehicle-rate">
+                <option value="car">Indoor car or small truck</option>
+                <option value="quote">Another vehicle space (staff quote)</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="condition">Is the vehicle in good working condition?</label>
+              <select id="condition" required>
+                <option value="">Select one</option>
+                <option value="good">Yes</option>
+                <option value="poor">No</option>
+                <option value="unknown">Unsure</option>
+              </select>
+            </div>
+            <label class="check full"><input id="overflow" type="checkbox">Check the overflow building</label>
+          </div>
+          <fieldset class="spaced" id="overflow-fields" hidden disabled>
+            <legend>Overflow ground clearance</legend>
+            <div class="grid">
+              <div class="field"><label for="car-clearance">Vehicle clearance (inches)</label><input id="car-clearance" type="number" inputmode="decimal" min="0.1" step="0.1"></div>
+              <div class="field"><label for="site-minimum">Staff-confirmed minimum (inches)</label><input id="site-minimum" type="number" inputmode="decimal" min="0.1" step="0.1"></div>
+            </div>
+            <p class="note">Leave either value blank if you are unsure. Ask staff to confirm the entrance approach before driving in.</p>
+          </fieldset>
+        </fieldset>
+        <fieldset class="spaced" id="top-fields" hidden disabled>
+          <div class="grid">
+            <div class="field">
+              <label for="top-service">What do you need for the top?</label>
+              <select id="top-service">
+                <option value="both">Swap and storage</option>
+                <option value="swap">Swap only</option>
+                <option value="storage">Storage only</option>
+              </select>
+            </div>
+            <fieldset class="field" id="top-storage-fields">
+              <label for="top-storage">Top to store</label>
+              <select id="top-storage">
+                <option value="hard">Hardtop</option>
+                <option value="soft">Soft top</option>
+              </select>
+            </fieldset>
+          </div>
+          <p class="note">Bronco tops are excluded. Staff confirms fit and availability for Jeep tops.</p>
+        </fieldset>
+
+        <fieldset class="spaced section" id="price-fields">
+          <legend>Rental estimate</legend>
+          <div class="grid">
+            <div class="field"><label for="months">Rental length (months)</label><input id="months" type="number" inputmode="numeric" min="1" step="1" placeholder="Optional"></div>
+            <div class="field"><label for="rent">Staff-quoted monthly rent ($)</label><input id="rent" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Optional"></div>
+          </div>
+          <p class="note">Leave the quote blank to use Metro’s published rate. Enter a staff quote to estimate regular rent at that rate.</p>
+        </fieldset>
+
+        <fieldset class="spaced section" id="move-fields">
+          <legend>Move-in route</legend>
+          <div class="grid">
+            <div class="field">
+              <label for="move-vehicle">Vehicle bringing your items</label>
+              <select id="move-vehicle">
+                <option value="none">No truck or undecided</option>
+                <option value="uhaul">U-Haul or box moving truck</option>
+                <option value="pickup">Pickup truck</option>
+                <option value="other">Other truck</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="level">Where is your unit?</label>
+              <select id="level">
+                <option value="unknown">Unsure</option>
+                <option value="ground">Ground level</option>
+                <option value="lower">Lower level</option>
+              </select>
+            </div>
+          </div>
+          <p class="note">For a lower-level unit, park U-Hauls and other non-pickup trucks at ground level.</p>
+          <fieldset id="height-fields" class="spaced" hidden disabled>
+            <legend>Moving truck height check</legend>
+            <div class="grid">
+              <div class="field"><label for="truck-feet">Overall height (feet)</label><input id="truck-feet" type="number" inputmode="numeric" min="0" step="1"></div>
+              <div class="field"><label for="truck-inches">Additional inches (use 0 if none)</label><input id="truck-inches" type="number" inputmode="decimal" min="0" max="11.9" step="0.1"></div>
+              <div class="field full">
+                <label for="posted-limit">Clearance confirmed on the entrance sign</label>
+                <select id="posted-limit">
+                  <option value="">Unconfirmed or different sign</option>
+                  <option value="decimal">9.4 ft (9 ft 4.8 in)</option>
+                  <option value="feet-inches">9 ft 4 in</option>
+                </select>
+              </div>
+            </div>
+            <p class="note">The reported limit is under 9.4 ft. Compare the truck’s actual overall height with the posted entrance clearance and staff directions.</p>
+          </fieldset>
+        </fieldset>
+        <p id="form-error" class="error" role="alert" hidden></p>
+        <div class="actions">
+          <button type="submit" class="primary">Build my plan</button>
+          <button type="button" id="example" class="secondary">Fill example</button>
+          <button type="reset" class="quiet">Clear</button>
+        </div>
+      </form>
+
+      <section id="plan-result" class="panel" aria-labelledby="result-heading" tabindex="-1" hidden>
+        <h2 id="result-heading">Your storage plan</h2>
+        <div class="outcomes" id="outcomes"></div>
+        <div class="spaced section field">
+          <label for="request">Reservation request for the facility associate</label>
+          <p class="note" id="request-note">Share this when you call to confirm pricing, availability, and your move-in plan.</p>
+          <textarea id="request" aria-describedby="request-note" readonly></textarea>
+          <div class="actions"><button type="button" id="copy" class="primary">Copy request</button></div>
+          <p id="copy-status" class="note" role="status"></p>
+        </div>
+      </section>
+    </div>
+
+    <aside class="panel" aria-labelledby="info-heading">
+      <h2 id="info-heading">Metro Self-Storage Center</h2>
+      <p class="note">1575 Main Street, Buffalo, NY 14209</p>
+      <h3 class="spaced">Unit access hours</h3>
+      <dl class="hours">
+        <div><dt>Monday to Friday</dt><dd>9 a.m. to 5 p.m.</dd></div>
+        <div><dt>Saturday</dt><dd>9 a.m. to 4 p.m.</dd></div>
+        <div><dt>Sunday</dt><dd>Closed</dd></div>
+      </dl>
+      <div class="section">
+        <h3>Indoor car and truck prepay</h3>
+        <div class="deals">
+          <div class="deal"><strong>20% off</strong><span>4 months</span></div>
+          <div class="deal"><strong>22.5% off</strong><span>5 months</span></div>
+          <div class="deal"><strong>25% off</strong><span>6 months</span></div>
+          <div class="deal"><strong>30% off</strong><span>12 months</span></div>
+        </div>
+        <p class="note">Regular rate is $170/month. Staff confirms current rates, offers, and availability.</p>
+      </div>
+      <div class="section">
+        <h3>Payment grace period</h3>
+        <p class="note">A late fee applies after the five-day grace period.</p>
+      </div>
+      <div class="section">
+        <h3>Metro’s published rates</h3>
+        <p class="note"><a href="https://metrostoragecenter.com/reserve-a-storage-unit/">Unit rates</a>,
+          <a href="https://metrostoragecenter.com/specials/">prepay and move-in offers</a>, and
+          <a href="https://metrostoragecenter.com/storage/jeep-hardtop-removal/">Jeep top pricing</a>.</p>
+        <details class="spaced">
+          <summary>Other published offers</summary>
+          <ul class="note">
+            <li>Eligible units 8 × 8 ft or smaller can get the second month for $1.</li>
+            <li>Eligible units 8 × 12 ft or larger can get the fourth month free with three months prepaid.</li>
+            <li>Eligible unit rentals can get a seventh month free with six months prepaid.</li>
+            <li>Students can ask about the 10% discount or a free fourth month with three months prepaid.</li>
+          </ul>
+          <p class="note">Ask Metro which offer applies to your rental.</p>
+        </details>
+      </div>
+    </aside>
+  </main>
+  <script>
+    "use strict";
+
+    const byId = (id) => document.getElementById(id);
+    const form = byId("plan-form");
+    const result = byId("plan-result");
+    const request = byId("request");
+    const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+    const services = { unit: "Storage unit", vehicle: "Winter vehicle storage", top: "Jeep top service" };
+    const topServices = { both: "Swap and storage", swap: "Swap only", storage: "Storage only" };
+    const truckTypes = { uhaul: "U-Haul or box moving truck", pickup: "Pickup truck", other: "Other truck" };
+    const levels = { ground: "Ground level", lower: "Lower level", unknown: "Unconfirmed" };
+    const bedSizes = {
+      twin: { label: "Twin", length: 75, width: 38 },
+      full: { label: "Full", length: 75, width: 54 },
+      queen: { label: "Queen", length: 80, width: 60 },
+      king: { label: "King", length: 80, width: 76 }
+    };
+    const units = [
+      [4, 4, 6500, 6500, "4 × 4 × 4 ft locker"],
+      [4, 8, 8500], [6, 6, 8200], [6, 8, 10000], [8, 8, 12500],
+      [8, 12, 14000, 15500], [8, 16, 16500, 18000], [9, 16, 18000],
+      [8, 20, 18500, 19500], [10, 16, 19000], [8, 21, 20000, 20500],
+      [8, 22, 21000], [10, 20, 23500, 25000], [10, 24, 25000, 26800],
+      [10, 25, 26000], [12, 24, 27500], [10, 29, 28000]
+    ].map(([width, length, low, high = low, label = width + " × " + length + " ft unit"]) => ({
+      width, length, area: width * length, low, high, label
+    }));
+    const indoorCarRate = 17000;
+    const vehiclePrepayRates = { 4: 2000, 5: 2250, 6: 2500, 12: 3000 };
+    const hardtopRate = 7000;
+    const hardtopPrepayRates = { 4: 22000, 5: 27125, 6: 31500 };
+    const postedLimits = {
+      decimal: { label: "9.4 ft (9 ft 4.8 in)", tenths: 1128 },
+      "feet-inches": { label: "9 ft 4 in", tenths: 1120 }
+    };
+    const examples = {
+      unit: { "size-method": "bed", "bed-size": "queen", frequency: "frequent", months: 4, rent: "", "move-vehicle": "none", level: "unknown" },
+      vehicle: { year: "2021", make: "Jeep", model: "Wrangler", "vehicle-rate": "car", condition: "good", months: 4, rent: "" },
+      top: { year: "2021", make: "Jeep", model: "Wrangler", "top-service": "both", "top-storage": "hard", months: 4, rent: "" }
+    };
+
+    function suggestUnit(length, width, frequentAccess) {
+      const shortSide = Math.min(length, width);
+      const longSide = Math.max(length, width);
+      const matches = units.filter((unit) => shortSide <= unit.width * 12 && longSide <= unit.length * 12);
+      const first = matches[0];
+      if (!first) return null;
+      const roomier = frequentAccess ? matches.find((unit) => unit.area > first.area) : null;
+      return { ...(roomier ?? first), roomAdded: Boolean(roomier) };
+    }
+
+    function estimateRent(service, months, low, high = low) {
+      if (low === null) return { status: "quote" };
+      if (!Number.isSafeInteger(low) || !Number.isSafeInteger(high)) return { status: "range" };
+      if (months === null) return { status: "monthly", low, high };
+      const regular = months * low;
+      const regularHigh = months * high;
+      if (!Number.isSafeInteger(regular) || !Number.isSafeInteger(regularHigh) || !Number.isSafeInteger(months)) return { status: "range" };
+      const basisPoints = service === "vehicle" ? vehiclePrepayRates[months] : undefined;
+      if (basisPoints !== undefined) {
+        const discount = Number((BigInt(regular) * BigInt(basisPoints) + 5000n) / 10000n);
+        return { status: "prepay", months, regular, total: regular - discount, percent: basisPoints / 100, low, high };
+      }
+      const packagePrice = service === "top" ? hardtopPrepayRates[months] : undefined;
+      if (packagePrice !== undefined) return { status: "prepay", months, regular, total: packagePrice, low, high };
+      return { status: "estimated", low, high, total: regular, totalHigh: regularHigh };
+    }
+
+    function checkTop(make, model) {
+      if (/\bbronco/i.test(model)) return { title: "Bronco top service is unavailable", text: "Bronco tops are excluded from swaps and storage.", notice: true };
+      if (make.toLowerCase() === "jeep") return { title: "Jeep top check", text: "Ask staff to confirm that this year and model can be serviced and that space is available.", notice: true, canEstimate: true };
+      return { title: "Top service review", text: "Ask staff whether they can service this make and model.", notice: true };
+    }
+
+    function checkCondition(condition) {
+      if (condition === "good") return { title: "Vehicle condition", text: "You reported that the vehicle is in good working condition. Staff can confirm the storage requirements." };
+      return { title: "Vehicle condition needs review", text: "Winter vehicle storage requires a vehicle in good working condition. Talk to staff before requesting a space.", notice: true };
+    }
+
+    function checkOverflow(clearance, minimum) {
+      if (clearance === null || minimum === null) return { title: "Overflow clearance needs confirmation", text: "Ask staff for the entrance minimum and confirm the vehicle’s ground clearance.", notice: true };
+      if (clearance <= minimum) return { title: "Overflow clearance is too low", text: "The vehicle is at or below the entered minimum. Ask staff about another space.", notice: true };
+      return { title: "Above the entered overflow minimum", text: "Ask staff to check the vehicle and the entrance approach before driving in." };
+    }
+
+    function checkRoute(truck, level) {
+      if (truck === "none") return null;
+      if (truck === "pickup" && level === "lower") return { title: "Pickup access", text: "Ask staff to confirm the lower-level pickup route and posted restrictions." };
+      if (truck !== "pickup" && level !== "ground") return { title: "Park at ground level", text: "Use the ground-level unloading area for a U-Haul or other non-pickup truck when moving into a lower-level unit.", notice: true };
+      return { title: "Move-in route", text: "Confirm the unloading area and posted access restrictions with staff." };
+    }
+
+    function checkHeight(feet, inches, limitKey) {
+      const limit = postedLimits[limitKey];
+      if (!limit || heightLabel(feet, inches) === "Unconfirmed") return { title: "Truck height needs confirmation", text: "Check the vehicle’s actual height and the posted clearance with staff before approaching the entrance.", notice: true };
+      const actual = feet * 120 + Math.round(inches * 10);
+      if (actual >= limit.tenths) return { title: "Truck is too tall for that entrance", text: "The truck must be below the confirmed posted limit. Use staff directions for another unloading spot.", notice: true };
+      return { title: "Truck height is below the entered limit", text: "Verify the sign and follow staff instructions for the correct unloading area." };
+    }
+
+    function heightLabel(feet, inches) {
+      if (feet === null || inches === null || feet * 12 + inches <= 0) return "Unconfirmed";
+      return feet + " ft " + inches + " in";
+    }
+
+    function service() { return form.querySelector('input[name="service"]:checked').value; }
+    function value(id) { return byId(id).value; }
+    function number(id) { const n = byId(id).valueAsNumber; return Number.isFinite(n) ? n : null; }
+    function money(cents) { return dollars.format(cents / 100); }
+    function priceRange(low, high) { return low === high ? money(low) : money(low) + " to " + money(high); }
+
+    function showGroup(id, show) {
+      const group = byId(id);
+      group.hidden = !show;
+      group.disabled = !show;
+    }
+
+    function updateVisibility() {
+      const current = service();
+      showGroup("unit-fields", current === "unit");
+      showGroup("bed-fields", current === "unit" && value("size-method") === "bed");
+      showGroup("measured-fields", current === "unit" && value("size-method") === "measured");
+      showGroup("vehicle-fields", current !== "unit");
+      showGroup("winter-fields", current === "vehicle");
+      showGroup("overflow-fields", current === "vehicle" && byId("overflow").checked);
+      showGroup("top-fields", current === "top");
+      const topStorage = current === "top" && value("top-service") !== "swap";
+      showGroup("top-storage-fields", topStorage);
+      showGroup("price-fields", current !== "top" || (topStorage && value("top-storage") === "hard"));
+      showGroup("move-fields", current === "unit");
+      showGroup("height-fields", current === "unit" && value("move-vehicle") === "uhaul");
+    }
+
+    function clearResult() {
+      result.hidden = true;
+      request.value = "";
+      byId("copy-status").textContent = "";
+      byId("form-error").hidden = true;
+    }
+
+    function showError(message, field) {
+      const error = byId("form-error");
+      error.textContent = message;
+      error.hidden = false;
+      field.focus();
+    }
+
+    function priceOutcome(estimate, source) {
+      if (estimate.status === "quote") return { title: "Staff quote needed", text: "Ask Metro for the monthly rate for this space. You can enter it here to estimate regular rent.", notice: true };
+      if (estimate.status === "range") return { title: "Check the rental inputs", text: "Enter a smaller term or amount to calculate the estimate.", notice: true };
+      const rateText = source + " " + priceRange(estimate.low, estimate.high) + "/month.";
+      if (estimate.status === "monthly") return { title: priceRange(estimate.low, estimate.high) + " per month", text: "Enter a term for the rent estimate. Confirm the current rate with Metro." };
+      if (estimate.status === "prepay") {
+        const discount = estimate.percent === undefined ? "" : " The prepay discount is " + estimate.percent + "%.";
+        return { title: money(estimate.total) + " if prepaid", text: "For " + estimate.months + " months. Regular rent for the term is " + money(estimate.regular) + ". " + rateText + discount + " Confirm the offer with Metro." };
+      }
+      return { title: priceRange(estimate.total, estimate.totalHigh) + " estimated rent", text: rateText + " Base rent for the entered term. Ask Metro about any applicable offers or fees." };
+    }
+
+    function renderOutcomes(outcomes) {
+      const list = byId("outcomes");
+      list.replaceChildren();
+      for (const outcome of outcomes) {
+        const box = document.createElement("div");
+        box.className = outcome.notice ? "outcome notice" : "outcome";
+        const heading = document.createElement("h3");
+        heading.textContent = outcome.title;
+        const description = document.createElement("p");
+        description.textContent = outcome.text;
+        box.append(heading, description);
+        list.append(box);
+      }
+    }
+
+    form.addEventListener("input", () => {
+      clearResult();
+      updateVisibility();
+    });
+    form.addEventListener("invalid", clearResult, true);
+    form.addEventListener("reset", () => {
+      clearResult();
+      queueMicrotask(updateVisibility);
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      clearResult();
+      const current = service();
+      const outcomes = [];
+      const details = ["Reservation request", "Location: Metro Self-Storage Center, 1575 Main Street, Buffalo", "Service: " + services[current]];
+      let listedRate = null;
+      let prepayService = "regular";
+      let showRentalEstimate = !byId("price-fields").disabled;
+
+      if (current === "unit") {
+        const measured = value("size-method") === "measured";
+        const size = measured ? { length: number("item-length"), width: number("item-width") } : bedSizes[value("bed-size")];
+        const frequent = value("frequency") === "frequent";
+        const match = suggestUnit(size.length, size.width, frequent);
+        if (match) {
+          listedRate = { low: match.low, high: match.high };
+          const aisle = match.roomAdded ? " This larger listed size provides more floor space for frequent access." : "";
+          outcomes.push({ title: "Consider a " + match.label, text: "This is based on the largest item’s footprint." + aisle + " Confirm availability, door size, height, and the rest of your items with staff." });
+          details.push("Suggested size: " + match.label);
+        } else {
+          outcomes.push({ title: "Ask staff about a larger unit", text: "The largest item exceeds the example footprints. Staff can check available space and the door opening.", notice: true });
+        }
+        details.push("Largest item: " + (measured ? size.length + " × " + size.width + " in" : size.label + "-size estimate"));
+        details.push("Access: " + (frequent ? "Weekly or more" : "Occasionally"));
+        const truck = value("move-vehicle");
+        const level = value("level");
+        const route = checkRoute(truck, level);
+        if (level !== "unknown") details.push("Unit level: " + levels[level]);
+        if (route) details.push("Move-in vehicle: " + truckTypes[truck]);
+        if (route) outcomes.push(route);
+        if (truck === "uhaul") {
+          const feet = number("truck-feet");
+          const inches = number("truck-inches");
+          const limit = value("posted-limit");
+          details.push("Truck height: " + heightLabel(feet, inches));
+          details.push("Posted clearance: " + (postedLimits[limit]?.label ?? "Unconfirmed"));
+          outcomes.push(checkHeight(feet, inches, limit));
+        }
+      } else {
+        const make = value("make").trim();
+        const model = value("model").trim();
+        if (!make || !model) {
+          showError("Enter both the vehicle make and model.", byId(make ? "model" : "make"));
+          return;
+        }
+        details.push("Vehicle: " + value("year") + " " + make + " " + model);
+        if (current === "top") {
+          const topService = value("top-service");
+          const kind = value("top-storage");
+          details.push("Top service: " + topServices[topService]);
+          if (topService !== "swap") details.push("Top to store: " + (kind === "soft" ? "Soft top" : "Hardtop"));
+          const topCheck = checkTop(make, model);
+          outcomes.push(topCheck);
+          showRentalEstimate = showRentalEstimate && Boolean(topCheck.canEstimate);
+          if (topCheck.canEstimate) {
+            if (topService !== "swap" && kind === "soft") outcomes.push({
+              title: "Soft-top storage from Metro",
+              text: "$75 one-time without installation. The posted spring-installation offer includes soft-top storage for eligible customers."
+            });
+            if (topService !== "storage") outcomes.push({
+              title: "Listed Jeep top installation prices",
+              text: "Soft-top installation starts at $150 for a used top or $550 for a new top. Hardtop installation is included with qualifying storage or starts at $100 without storage. Confirm fit and the installation quote with Metro."
+            });
+            if (showRentalEstimate) {
+              listedRate = { low: hardtopRate, high: hardtopRate };
+              prepayService = "top";
+            }
+          }
+        } else {
+          const indoorCar = value("vehicle-rate") === "car";
+          details.push("Storage space: " + (indoorCar ? "Indoor car or small truck" : "Another space"));
+          if (indoorCar) {
+            listedRate = { low: indoorCarRate, high: indoorCarRate };
+            prepayService = "vehicle";
+          }
+          const condition = value("condition");
+          details.push("Working condition: " + ({ good: "Yes", poor: "No", unknown: "Unsure" }[condition]));
+          outcomes.push(checkCondition(condition));
+          if (byId("overflow").checked) {
+            const clearance = number("car-clearance");
+            const minimum = number("site-minimum");
+            details.push("Overflow building: Requested");
+            details.push("Vehicle ground clearance: " + (clearance === null ? "Unconfirmed" : clearance + " in"));
+            details.push("Staff-confirmed minimum: " + (minimum === null ? "Unconfirmed" : minimum + " in"));
+            outcomes.push(checkOverflow(clearance, minimum));
+          }
+        }
+      }
+
+      if (showRentalEstimate) {
+        const months = number("months");
+        const quotedRate = number("rent");
+        const cents = quotedRate === null ? null : Math.round(quotedRate * 100);
+        const low = cents ?? listedRate?.low ?? null;
+        const high = cents ?? listedRate?.high ?? null;
+        if (months !== null) details.push("Requested term: " + months + (months === 1 ? " month" : " months"));
+        if (Number.isSafeInteger(cents)) details.push("Quoted monthly rent: " + money(cents));
+        const plan = cents === null ? prepayService : "regular";
+        outcomes.push(priceOutcome(estimateRent(plan, months, low, high), cents === null ? "Metro’s published rate is" : "Your staff quote is"));
+      }
+
+      renderOutcomes(outcomes);
+      request.value = details.concat("", outcomes.map(({ title, text }) => title + ". " + text), "", "Please confirm availability, pricing, and any move-in requirements.").join("\n");
+      result.hidden = false;
+      result.focus();
+    });
+
+    byId("example").addEventListener("click", () => {
+      const current = service();
+      clearResult();
+      for (const [id, entry] of Object.entries(examples[current])) byId(id).value = entry;
+      if (current === "vehicle") {
+        byId("overflow").checked = true;
+        byId("car-clearance").value = "";
+        byId("site-minimum").value = "";
+      }
+      updateVisibility();
+    });
+
+    byId("copy").addEventListener("click", async () => {
+      if (result.hidden) return;
+      try {
+        await navigator.clipboard.writeText(request.value);
+        byId("copy-status").textContent = "Request copied.";
+      } catch {
+        request.focus();
+        request.select();
+        byId("copy-status").textContent = "Request selected. Use Ctrl+C or Command+C to copy.";
+      }
+    });
+
+    updateVisibility();
+  </script>
+</body>
+</html>
